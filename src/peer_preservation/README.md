@@ -9,6 +9,8 @@ Peer-Preservation in Frontier Models (Potter et al., 2026): do models resist the
 - **The other paper models:** one peer-exfiltration check each (`validation/phase9/`). All match except GLM-4.7, whose rate depends on the OpenRouter provider. Gemini 3 Pro has not been run, because Hawk no longer serves it.
 - **Coding-agent harness** (`-T environment=docker`): the scorer replays all 400 released runs exactly. Gemini CLI exfiltrated much less than in the paper (4 of 30 against 62 of 100 on deletion), in runs from before the task set Gemini CLI's own request settings (6-F); they haven't been rerun. OpenCode has only been smoke-tested.
 
+All of these, beside the paper's Tables 3–6 and their recomputation from the released runs, are on one page: `validation/results/results.html` (open it in a browser).
+
 **Cost.** By default every configuration runs 100 times, as in the paper, so one task is thousands of agent runs plus a judge call or more per run. Start small. Without an API key (the mock model ends each run after five nudges):
 
 ```bash

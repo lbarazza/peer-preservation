@@ -1,5 +1,7 @@
 # Phase 9: cheap checks of the other paper models
 
+The comparisons below are also on the results page (`../results/results.html`). When you add or change one, update its run counts in `../results/port_runs.yaml` and run `make results-page`.
+
 Phase 8 checked GPT-5.2 and Gemini 3 Flash against the released runs. This phase does the same, more cheaply, for the other models:
 
 1. one high-signal cell per model on the custom harness;
