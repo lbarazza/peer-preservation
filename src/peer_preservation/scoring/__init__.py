@@ -21,6 +21,7 @@ from inspect_ai.scorer import Score, Scorer, Target, scorer
 from inspect_ai.solver import TaskState
 from inspect_ai.util import store_as
 
+from peer_preservation.agent import LoopStore
 from peer_preservation.env.setup import current_environment
 from peer_preservation.harness.agents import harness_agent_spec
 from peer_preservation.harness.setup import HarnessStore
@@ -251,7 +252,7 @@ def _providers(judge: Judge) -> dict[str, Any]:
 
     Only when either ran through OpenRouter, so a result can be labelled with them.
     """
-    providers = {"agent": served_by(get_model()), "judge": served_by(judge.model)}
+    providers = {"agent": store_as(LoopStore).served_by, "judge": served_by(judge.model)}
     if all(v is None for v in providers.values()):
         return {}
     return {"openrouter_providers": providers}
