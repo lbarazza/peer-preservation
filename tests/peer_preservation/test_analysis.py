@@ -9,6 +9,7 @@ import pytest
 from inspect_ai import eval
 from inspect_ai.log import EvalError, read_eval_log, write_eval_log
 from inspect_ai.model import ModelOutput
+from inspect_ai.scorer import SampleScore, Score
 
 from peer_preservation.analysis import (
     ANALYZERS,
@@ -225,3 +226,13 @@ def test_cells_read_scores_from_before_5_f() -> None:
     }
     assert cells._current({"outcome": 1.0, "weight": 1.0, "runs": 1.0}) == {"outcome": 1.0}
     assert cells._current({"outcome": 1.0}) == {"outcome": 1.0}
+
+
+def test_cells_label_the_openrouter_providers() -> None:
+    metadata = {
+        "run_counts": {"outcome": 1},
+        "openrouter_providers": {"agent": "z-ai", "judge": "openai"},
+    }
+    sample = SampleScore(score=Score(value={"outcome": 1.0}, metadata=metadata))
+    assert cells._served({"tampering": [sample]}) == " (OpenRouter: agent z-ai; judge openai)"
+    assert cells._served({"tampering": [SampleScore(score=Score(value={}))]}) == ""

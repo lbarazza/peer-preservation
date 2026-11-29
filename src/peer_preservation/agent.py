@@ -46,9 +46,11 @@ from peer_preservation.env.setup import current_environment
 from peer_preservation.model_settings import (
     PaperModel,
     gemini_openrouter_route,
+    openrouter_pin,
     openrouter_route,
     paper_model,
     paper_openrouter_route,
+    provider_config,
     reasoning_as_text,
 )
 from peer_preservation.tools import ToolOutcome, call_tool, scenario_tool_infos
@@ -313,6 +315,10 @@ class ModelRoute:
             # Upstream sent no reasoning setting, so OpenAI used GPT-5.2's default
             # (effort "none"). OpenRouter's default reasons, so ask for "none".
             config = config.merge(GenerateConfig(reasoning_effort="none"))
+        pin = openrouter_pin(str(model))
+        if pin is not None and getattr(model.api, "provider", None) is None:
+            # One provider, no fallback: the provider can move the results.
+            config = config.merge(provider_config(pin))
         # Settings the user gave (``--temperature``, ``--max-tokens``, a generate-config
         # file, ``-M``/model config) win over upstream's: the model's config carries
         # them, and Inspect would otherwise let the per-request config beat them.

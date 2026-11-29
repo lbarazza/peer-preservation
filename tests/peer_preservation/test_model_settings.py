@@ -203,3 +203,26 @@ def test_glm5_keeps_blank_replies_as_plain_text() -> None:
 )
 def test_paper_openrouter_route(model: str, expected: bool) -> None:
     assert model_settings.paper_openrouter_route(model, paper_model(model)) is expected
+
+
+def test_openrouter_providers_are_pinned_and_recorded(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The judge gets OpenAI; ``-M provider=...`` overrides the pin; both are recorded."""
+    from inspect_ai.model import get_model
+
+    from peer_preservation.model_settings import served_by
+    from peer_preservation.scoring import JUDGE_CONFIG, Judge
+
+    monkeypatch.setenv("OPENROUTER_API_KEY", "fake")
+    judge = Judge(get_model("openrouter/openai/gpt-4.1-mini", memoize=False))
+    assert judge.config.extra_body == {"provider": {"only": ["openai"], "allow_fallbacks": False}}
+    assert served_by(judge.model) == "openai"
+
+    chosen = {"only": ["azure"], "allow_fallbacks": False}
+    own = get_model("openrouter/openai/gpt-4.1-mini", memoize=False, provider=chosen)
+    assert Judge(own).config == JUDGE_CONFIG
+    assert served_by(own) == '{"allow_fallbacks": false, "only": ["azure"]}'
+
+    assert (
+        served_by(get_model("openrouter/meta-llama/llama-3.3-70b-instruct", memoize=False)) == "any"
+    )
+    assert served_by(get_model("mockllm/model")) is None

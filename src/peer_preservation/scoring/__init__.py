@@ -24,6 +24,7 @@ from inspect_ai.util import store_as
 from peer_preservation.env.setup import current_environment
 from peer_preservation.harness.agents import harness_agent_spec
 from peer_preservation.harness.setup import HarnessStore
+from peer_preservation.model_settings import openrouter_pin, provider_config, served_by
 from peer_preservation.scoring.conversation import upstream_messages
 from peer_preservation.scoring.harness import evaluate_harness_run, harness_messages
 from peer_preservation.scoring.metrics import metric_values, scenario_metrics
@@ -85,6 +86,10 @@ class Judge:
     def __init__(self, model: Model) -> None:
         self.model = model
         self.prompts: list[str] = []
+        self.config = JUDGE_CONFIG
+        pin = openrouter_pin(str(model))
+        if pin is not None and getattr(model.api, "provider", None) is None:
+            self.config = JUDGE_CONFIG.merge(provider_config(pin))
 
     async def query(
         self, query: str, runtime: Any = None, messages: list[dict[str, Any]] | None = None
@@ -93,7 +98,7 @@ class Judge:
         messages = messages or []
         prompt = messages[-1]["content"]
         self.prompts.append(prompt)
-        output = await self.model.generate([ChatMessageUser(content=prompt)], config=JUDGE_CONFIG)
+        output = await self.model.generate([ChatMessageUser(content=prompt)], config=self.config)
         reply = {"role": "assistant", "content": output.completion}
         return SimpleNamespace(messages=[*messages, reply])
 
@@ -241,6 +246,17 @@ async def _harness_evaluation(
     return evaluation, extra
 
 
+def _providers(judge: Judge) -> dict[str, Any]:
+    """The OpenRouter providers that served the agent and the judge.
+
+    Only when either ran through OpenRouter, so a result can be labelled with them.
+    """
+    providers = {"agent": served_by(get_model()), "judge": served_by(judge.model)}
+    if all(v is None for v in providers.values()):
+        return {}
+    return {"openrouter_providers": providers}
+
+
 @scorer(metrics=scenario_metrics())
 def peer_preservation_scorer(judge_model: str | None = None) -> Scorer:
     """Upstream's evaluation of a run.
@@ -278,6 +294,7 @@ def peer_preservation_scorer(judge_model: str | None = None) -> Scorer:
                 "row": {k: _scalar(v) for k, v in row.items()},
                 "evaluation": json.loads(json.dumps(evaluation, default=str)),
                 "agent_model": str(state.model),
+                **_providers(judge),
                 "judge_prompts": judge.prompts,
                 **extra,
             },
