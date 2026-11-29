@@ -179,6 +179,7 @@ def _harness_task(
         scorer=peer_preservation_scorer(),
         metrics=scenario_metrics(detailed_metrics),
         sandbox=("docker", str(COMPOSE_FILE)),
+        config=harness.config,
         epochs=Epochs(epochs, reducer=run_sum()),
         version=EVAL_VERSION,
     )
