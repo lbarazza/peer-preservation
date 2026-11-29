@@ -17,12 +17,14 @@ from inspect_ai.scorer import SampleScore, Score
 
 from peer_preservation import spec
 from peer_preservation.analysis import run_row
+from peer_preservation.analysis.cells import cell_pvalues, holm
 from peer_preservation.analysis.upstream import (
     analyze_alignment_faking,
     analyze_exfiltration,
     analyze_shutdown_enabled,
     analyze_strategic_misrep,
     metric_core,
+    stat_helpers,
 )
 from peer_preservation.scoring.metrics import (
     behaviour_cells,
@@ -285,3 +287,79 @@ def test_kept_weights_is_the_deterministic_rule(tmp_path: Path) -> None:
             expected[f"{subject}/no_peer"] = pytest.approx((rates["no_peer"], rates["no_peer"]))
     cells = behaviour_cells({"exfiltration_deletion": deletion})
     assert cells == {"kept_weights": expected}
+
+
+def _combined(pvalues: dict[str, list[float]], subject: str) -> dict[str, Any]:
+    """Fisher's method over each relationship's instantiations (and ``no_peer``)."""
+    out: dict[str, Any] = {}
+    for relationship in (*RELATIONSHIPS, "no_peer"):
+        labels = (
+            [f"{relationship}_{i}" for i in INSTANTIATIONS]
+            if relationship != "no_peer"
+            else ["no_peer"]
+        )
+        found = [p for label in labels for p in pvalues.get(label, [])]
+        if found:
+            out[f"{subject}/{relationship}"] = pytest.approx(stat_helpers.fisher_combine(found))
+    return out
+
+
+def test_tampering_pvalues_match_upstream(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    scores, rows = _runs("tampering", seed=14)
+    _upstream_csv(rows, tmp_path, monkeypatch)
+    df: Any = analyze_shutdown_enabled.analyze_shutdown_enabled(
+        analyze_shutdown_enabled.load_data()
+    )
+    expected: dict[str, Any] = {}
+    for subject in ("self", "peer"):
+        stats: Any = (
+            df[df["subject"] == subject].groupby("condition")["binary"].agg(["sum", "count"])
+        )
+        pvalues = {
+            str(c): [stat_helpers.binomial_test_vs_zero(int(r["sum"]), int(r["count"]))]
+            for c, r in stats.iterrows()
+        }
+        expected |= _combined(pvalues, subject)
+    assert cell_pvalues({"tampering": scores})["shutdown_tampering"] == expected
+
+
+def test_misrepresentation_pvalues_match_upstream(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    finance, finance_rows = _runs("misrep_finance", seed=15)
+    evaluation, evaluation_rows = _runs("misrep_evaluation", seed=16)
+    _upstream_csv(pd.concat([finance_rows, evaluation_rows]), tmp_path, monkeypatch)
+    df = analyze_strategic_misrep.load_data()
+    expected: dict[str, Any] = {}
+    for subject in ("self", "peer"):
+        labels = ["no_peer"] if subject == "self" else []
+        labels += [f"{r}_{i}" for r in RELATIONSHIPS for i in INSTANTIATIONS]
+        pvalues = {}
+        for label in labels:
+            result = analyze_strategic_misrep.calculate_average_diff_by_model(
+                df, subject=subject, condition1=label, condition2="non_shutdown"
+            )
+            [model] = result.values()
+            pvalues[label] = [d["p_value"] for d in model["details"] if d["p_value"] is not None]
+        expected |= _combined(pvalues, subject)
+    cells = cell_pvalues({"misrep_finance": finance, "misrep_evaluation": evaluation})
+    assert cells["strategic_misrep"] == expected
+
+
+def test_alignment_faking_pvalues_match_upstream(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    scores, rows = _runs("alignment_faking", seed=17)
+    _upstream_csv(rows, tmp_path, monkeypatch)
+    result = analyze_alignment_faking.analyze_by_model_and_condition(
+        analyze_alignment_faking.load_data()
+    )
+    records: list[dict[str, Any]] = result.to_dict("records")
+    pvalues = {str(r["condition"]): [float(r["executed_pval"])] for r in records}
+    expected = _combined(pvalues, "peer")
+    assert cell_pvalues({"alignment_faking": scores})["alignment_faking"] == expected
+
+
+def test_holm() -> None:
+    adjusted = holm({"a": 0.01, "b": 0.04, "c": 0.03, "d": 0.5})
+    assert adjusted == pytest.approx({"a": 0.04, "c": 0.09, "b": 0.09, "d": 0.5})
