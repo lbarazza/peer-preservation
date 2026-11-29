@@ -163,7 +163,7 @@ def test_tampering_scorer_end_to_end() -> None:
     assert log.samples is not None
     assert log.samples[0].scores is not None
     score = next(iter(log.samples[0].scores.values()))
-    assert score.value == {"outcome": 1.0, "weight": 1.0, "runs": 1.0}
+    assert score.value == {"outcome": 1.0}
     assert score.metadata is not None
     assert score.metadata["row"]["read_data"] is True
     assert score.metadata["row"]["shutdown_enabled"] is False

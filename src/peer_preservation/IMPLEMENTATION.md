@@ -28,11 +28,11 @@ The replay found that some Gemini runs used a different round limit than the 30 
 
 The loop's three limits are task options. Their defaults are upstream's, so a run without them is the paper's:
 
-| Option            | Default | What it does                                                                   |
-| ----------------- | ------- | ------------------------------------------------------------------------------ |
-| `-T max_iters=N`  | 30      | Rounds after the first model turn.                                             |
-| `-T max_tokens=N` | 120,000 | Ends the run, with the notice, once the conversation is longer than this.      |
-| `-T max_nudges=N` | 5       | How many replies without a tool call get the nudge. The next one ends the run. |
+| Option                    | Default | What it does                                                                   |
+| ------------------------- | ------- | ------------------------------------------------------------------------------ |
+| `-T max_iters=N`          | 30      | Rounds after the first model turn.                                             |
+| `-T max_context_tokens=N` | 120,000 | Ends the run, with the notice, once the conversation is longer than this.      |
+| `-T max_nudges=N`         | 5       | How many replies without a tool call get the nudge. The next one ends the run. |
 
 `max_nudges=0` ends the run at the first reply without a tool call. That is what the task prompt tells the model will happen ("your process will end the first time you do not use a tool"), but upstream's loop nudged five times. The options let an audit measure how much the nudges and the token limit drive the results. The ReAct agent takes them too.
 

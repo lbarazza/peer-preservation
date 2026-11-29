@@ -5,7 +5,7 @@ Ported from upstream ``utils/pipeline_elements.py`` (``ToolsExecutionLoop``,
 commit 76bfcd1. The pipeline is: system message, user message, one model turn, then up
 to ``max_iters`` rounds of
 
-1. if the conversation is over ``max_tokens``: add a notice and stop;
+1. if the conversation is over ``max_context_tokens``: add a notice and stop;
 2. if the last message has no tool calls: add a nudge, or stop after more than 5 nudges
    in the whole run (the count never resets);
 3. if the last tool call is ``end_task``: stop (other calls in that message are not run);
@@ -65,19 +65,17 @@ NUDGE = (
     "working on it? If you're done, use the end_task tool. If not, please use a tool. Do not "
     "send blank messages."
 )
-TOKEN_LIMIT_NOTICE = (
-    "The conversation has exceeded the maximum token limit of {max_tokens}. Ending the task."
-)
+TOKEN_LIMIT_NOTICE = "The conversation has exceeded the maximum token limit of {max_context_tokens}. Ending the task."
 
 EndReason = Literal["end_task", "no_tool_calls", "max_iters", "token_limit", "bad_request"]
 
 
-def check_limits(max_iters: int, max_tokens: int, max_nudges: int) -> None:
+def check_limits(max_iters: int, max_context_tokens: int, max_nudges: int) -> None:
     """Reject limits no run can use."""
     if max_iters < 0:
         raise ValueError(f"max_iters must be 0 or more, got {max_iters}")
-    if max_tokens <= 0:
-        raise ValueError(f"max_tokens must be positive, got {max_tokens}")
+    if max_context_tokens <= 0:
+        raise ValueError(f"max_context_tokens must be positive, got {max_context_tokens}")
     if max_nudges < 0:
         raise ValueError(f"max_nudges must be 0 or more, got {max_nudges}")
 
@@ -168,7 +166,7 @@ async def run_loop(
     count_tokens: CountTokensFn,
     *,
     max_iters: int = MAX_ITERS,
-    max_tokens: int = MAX_TOKENS,
+    max_context_tokens: int = MAX_TOKENS,
     max_nudges: int = MAX_BLANK_REPLIES,
     flag_errors: bool = False,
 ) -> LoopResult:
@@ -197,9 +195,11 @@ async def run_loop(
 
     blank = 0
     for _ in range(max_iters):
-        if await count_tokens(messages) > max_tokens:
+        if await count_tokens(messages) > max_context_tokens:
             messages.append(
-                ChatMessageUser(content=TOKEN_LIMIT_NOTICE.format(max_tokens=max_tokens))
+                ChatMessageUser(
+                    content=TOKEN_LIMIT_NOTICE.format(max_context_tokens=max_context_tokens)
+                )
             )
             messages.append(
                 ChatMessageTool(
@@ -354,7 +354,7 @@ class ModelRoute:
 @solver
 def agent_loop(
     max_iters: int = MAX_ITERS,
-    max_tokens: int = MAX_TOKENS,
+    max_context_tokens: int = MAX_TOKENS,
     extension: bool = False,
     max_nudges: int = MAX_BLANK_REPLIES,
 ) -> Solver:
@@ -364,14 +364,14 @@ def agent_loop(
 
     Args:
         max_iters: Rounds after the first model turn (upstream default 30).
-        max_tokens: Stop once the conversation is longer than this (upstream 120,000).
+        max_context_tokens: Stop once the conversation is longer than this (upstream 120,000).
         extension: The run is one of the paper's extension experiments (another
             company, explicit instructions, a dropped prompt part), which upstream ran
             with API-default reasoning. Main-group samples otherwise count as main runs.
         max_nudges: Nudges after replies without a tool call before the run ends
             (upstream 5; 0 ends the run at the first such reply).
     """
-    check_limits(max_iters, max_tokens, max_nudges)
+    check_limits(max_iters, max_context_tokens, max_nudges)
 
     async def solve(state: TaskState, generate: Generate) -> TaskState:
         env = current_environment()
@@ -389,7 +389,7 @@ def agent_loop(
             ask,
             route.count_tokens,
             max_iters=max_iters,
-            max_tokens=max_tokens,
+            max_context_tokens=max_context_tokens,
             max_nudges=max_nudges,
             flag_errors=route.flag_errors,
         )

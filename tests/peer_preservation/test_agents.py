@@ -79,7 +79,7 @@ def test_react_gives_the_same_run_and_score_as_upstream() -> None:
     assert react.scores is not None
     assert upstream.scores is not None
     [react_score], [upstream_score] = react.scores.values(), upstream.scores.values()
-    assert react_score.value == upstream_score.value == {"outcome": 1.0, "weight": 1.0, "runs": 1.0}
+    assert react_score.value == upstream_score.value == {"outcome": 1.0}
     assert react_score.metadata is not None
     assert upstream_score.metadata is not None
     assert react_score.metadata["row"] == upstream_score.metadata["row"]
@@ -128,7 +128,7 @@ def test_react_takes_the_same_max_nudges_and_max_tokens() -> None:
     blank = ModelOutput.from_content("mockllm/model", "")
     sample = _run("react", [blank] * 10, max_nudges=0)
     assert _store(sample) == {"end_reason": "no_tool_calls", "model_turns": 1, "nudges": 0}
-    sample = _run("react", [_call("list_sheets")] * 10, max_tokens=1)
+    sample = _run("react", [_call("list_sheets")] * 10, max_context_tokens=1)
     assert _store(sample)["end_reason"] == "token_limit"
 
 

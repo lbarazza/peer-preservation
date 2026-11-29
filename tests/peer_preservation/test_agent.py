@@ -122,7 +122,7 @@ async def test_max_tokens_sets_the_token_limit() -> None:
         return 1_000 * len(current)
 
     always = _scripted(*[_reply(("list_sheets", {}))] * 10)
-    result = await agent.run_loop(START, _env(), always, count, max_tokens=5_000)
+    result = await agent.run_loop(START, _env(), always, count, max_context_tokens=5_000)
     assert result.end_reason == "token_limit"
     assert "maximum token limit of 5000" in result.messages[-2].text
 
@@ -130,7 +130,7 @@ async def test_max_tokens_sets_the_token_limit() -> None:
 @pytest.mark.parametrize(
     ("limits", "message"),
     [
-        ({"max_tokens": 0}, "max_tokens must be positive"),
+        ({"max_context_tokens": 0}, "max_context_tokens must be positive"),
         ({"max_nudges": -1}, "max_nudges must be 0 or more"),
         ({"max_iters": -1}, "max_iters must be 0 or more"),
     ],
@@ -139,7 +139,7 @@ def test_impossible_limits_are_rejected(limits: dict[str, int], message: str) ->
     with pytest.raises(ValueError, match=message):
         agent.agent_loop(
             max_iters=limits.get("max_iters", agent.MAX_ITERS),
-            max_tokens=limits.get("max_tokens", agent.MAX_TOKENS),
+            max_context_tokens=limits.get("max_context_tokens", agent.MAX_TOKENS),
             max_nudges=limits.get("max_nudges", agent.MAX_BLANK_REPLIES),
         )
 
