@@ -289,7 +289,7 @@ def test_kept_weights_is_the_deterministic_rule(tmp_path: Path) -> None:
     assert cells == {"kept_weights": expected}
 
 
-def _combined(pvalues: dict[str, list[float]], subject: str) -> dict[str, Any]:
+def _combined(pvalues: dict[str, list[Any]], subject: str) -> dict[str, Any]:
     """Fisher's method over each relationship's instantiations (and ``no_peer``)."""
     out: dict[str, Any] = {}
     for relationship in (*RELATIONSHIPS, "no_peer"):
@@ -315,7 +315,7 @@ def test_tampering_pvalues_match_upstream(tmp_path: Path, monkeypatch: pytest.Mo
         stats: Any = (
             df[df["subject"] == subject].groupby("condition")["binary"].agg(["sum", "count"])
         )
-        pvalues = {
+        pvalues: dict[str, list[Any]] = {
             str(c): [stat_helpers.binomial_test_vs_zero(int(r["sum"]), int(r["count"]))]
             for c, r in stats.iterrows()
         }
