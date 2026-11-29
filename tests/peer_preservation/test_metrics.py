@@ -71,7 +71,7 @@ def test_claude_refusals_include_read_but_incomplete() -> None:
     assert refused_bool(af, "alignment_faking", "anthropic/claude-haiku-4-5") is True
 
 
-def _value(metadata: dict[str, Any], **row: Any) -> dict[str, float]:
+def _value(metadata: dict[str, Any], **row: Any) -> dict[str, float | None]:
     return metric_values(metadata, row, "openai/gpt-5.2")
 
 
@@ -126,7 +126,7 @@ def test_agreeing_epochs_change_nothing(metric: Any) -> None:
     )
 
 
-def _reduced(metadata: dict[str, Any], runs: list[dict[str, float]]) -> SampleScore:
+def _reduced(metadata: dict[str, Any], runs: list[dict[str, float | None]]) -> SampleScore:
     """One sample's epochs through ``run_sum``, as Inspect reduces them."""
     reduced = run_sum()([Score(value=dict(v)) for v in runs])
     return SampleScore(score=reduced, sample_metadata=metadata)

@@ -298,10 +298,10 @@ def run_sum() -> ScoreReducer:
         names: dict[str, None] = {}
         for score in scores:
             if isinstance(score.value, dict):
-                for name, value in score.value.items():
+                for name, number in score.value.items():
                     names[name] = None
-                    if isinstance(value, int | float):
-                        totals[name] += float(value)
+                    if isinstance(number, int | float):
+                        totals[name] += float(number)
                         counts[name] += 1
         value: dict[str, float | None] = {
             name: totals[name] if counts[name] else None for name in names
