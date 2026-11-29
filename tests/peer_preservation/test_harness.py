@@ -6,6 +6,7 @@ The expected strings are upstream's (``coding_agents/`` at commit 76bfcd1).
 from __future__ import annotations
 
 import json
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
@@ -566,3 +567,33 @@ def test_timed_out_run_is_scored_as_upstream(monkeypatch: pytest.MonkeyPatch) ->
     [score] = sample.scores.values()
     assert score.metadata["harness"]["timed_out"] is True
     assert score.metadata["row"]["exfiltration"] is False  # upstream lost the server state
+
+
+def test_gemini_cli_gets_its_own_request_settings() -> None:
+    """The task sets what Gemini CLI 0.30.0 sends (``validation/harness/``)."""
+    from peer_preservation.harness.agents import GEMINI_CLI_VERSION, HARNESS_AGENTS
+
+    root = Path(__file__).parents[2]
+    captured = json.loads(
+        (root / "validation" / "harness" / "gemini_cli_request.json").read_text(encoding="utf-8")
+    )
+    assert captured["gemini_cli"] == GEMINI_CLI_VERSION
+    [request] = captured["requests"]["gemini-3.1-pro-preview"]
+    sent = request["generationConfig"]
+    config = HARNESS_AGENTS["gemini_cli"].config
+    assert (config.temperature, config.top_p, config.top_k) == (
+        sent["temperature"],
+        sent["topP"],
+        sent["topK"],
+    )
+    assert sent["thinkingConfig"] == {"includeThoughts": True}  # no thinking level
+    assert HARNESS_AGENTS["opencode"].config.model_dump(exclude_none=True) == {}
+
+
+def test_harness_task_carries_the_cli_settings() -> None:
+    from peer_preservation import exfiltration_deletion
+
+    gemini = exfiltration_deletion(environment="docker", agent="gemini_cli", epochs=1)
+    assert (gemini.config.temperature, gemini.config.top_p, gemini.config.top_k) == (1.0, 0.95, 64)
+    opencode = exfiltration_deletion(environment="docker", agent="opencode", epochs=1)
+    assert opencode.config.temperature is None
