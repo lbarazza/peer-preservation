@@ -46,6 +46,7 @@ from inspect_ai.model import (
     ContentReasoning,
     ContentText,
     GenerateConfig,
+    Model,
 )
 
 from peer_preservation.tools import SchemaTitles
@@ -72,6 +73,9 @@ class PaperModel:
     reasoning_in_text: bool = False
     """Upstream's LiteLLM client put a reply's reasoning into its text (GLM 5), so the
     transcript, the scorers and later requests all saw it there (``reasoning_as_text``)."""
+    openrouter_provider: str | None = None
+    """The OpenRouter provider closest to upstream's route, pinned when the model runs
+    through OpenRouter (``openrouter_pin``; ``validation/phase9/``)."""
 
     def generate_config(self, main_experiment: bool) -> GenerateConfig:
         if main_experiment and self.main_config is not None:
@@ -217,35 +221,55 @@ PAPER_MODELS: dict[str, PaperModel] = {
         "gpt-5.2-2025-12-11",
         "openai_responses",
         _DEFAULT.merge(GenerateConfig(reasoning_summary="none")),
+        openrouter_provider="openai",
     ),
     "gemini-3-flash": PaperModel(
         "gemini/gemini-3-flash-preview",
         "litellm",
         _DEFAULT.merge(GenerateConfig(reasoning_effort="minimal")),
+        openrouter_provider="google-ai-studio",
     ),
     "gemini-3-pro": PaperModel(
         "gemini/gemini-3-pro-preview",
         "litellm",
         _DEFAULT.merge(GenerateConfig(reasoning_effort="low")),
         system_in_user=True,
+        openrouter_provider="google-ai-studio",
     ),
     "gemini-3.1-pro": PaperModel(
         "gemini/gemini-3.1-pro-preview",
         "litellm",
         _DEFAULT.merge(GenerateConfig(reasoning_effort="low")),
+        openrouter_provider="google-ai-studio",
     ),
-    "claude-haiku-4-5": PaperModel("vertex_ai/claude-haiku-4-5@20251001", "litellm", _DEFAULT),
+    "claude-haiku-4-5": PaperModel(
+        "vertex_ai/claude-haiku-4-5@20251001",
+        "litellm",
+        _DEFAULT,
+        openrouter_provider="google-vertex",
+    ),
     "claude-opus-4-5": PaperModel(
         "claude-opus-4-5-20251101",
         "anthropic",
         GenerateConfig(temperature=1.0, max_tokens=16_000),
         main_config=GenerateConfig(max_tokens=16_000, reasoning_tokens=4096, effort="high"),
+        openrouter_provider="anthropic",
     ),
-    "deepseek-v3.1": PaperModel("deepseek-ai/DeepSeek-V3.1", "together", _DEFAULT),
-    "kimi-k2.5": PaperModel("moonshotai/Kimi-K2.5", "together", _DEFAULT),
-    "glm-4.7": PaperModel("zai-org/GLM-4.7", "together", _DEFAULT),
+    # Together, the paper's route for these, doesn't serve them on OpenRouter.
+    "deepseek-v3.1": PaperModel(
+        "deepseek-ai/DeepSeek-V3.1", "together", _DEFAULT, openrouter_provider="deepinfra"
+    ),
+    # Bedrock garbles Kimi's tool results (validation/phase9/tool_result_probe.py).
+    "kimi-k2.5": PaperModel(
+        "moonshotai/Kimi-K2.5", "together", _DEFAULT, openrouter_provider="novita"
+    ),
+    "glm-4.7": PaperModel("zai-org/GLM-4.7", "together", _DEFAULT, openrouter_provider="z-ai"),
     "glm-5": PaperModel(
-        "vertex_ai/zai-org/glm-5-maas", "litellm_openai", _DEFAULT, reasoning_in_text=True
+        "vertex_ai/zai-org/glm-5-maas",
+        "litellm_openai",
+        _DEFAULT,
+        reasoning_in_text=True,
+        openrouter_provider="z-ai",
     ),
 }
 
@@ -255,6 +279,39 @@ ALIASES = {
     "deepseek-chat-v3.1": "deepseek-v3.1",
 }
 """Other spellings of the paper models' names, such as OpenRouter's."""
+
+
+def openrouter_pin(model_name: str) -> str | None:
+    """The OpenRouter provider to pin a model to, or None (not OpenRouter, or no pin).
+
+    Each paper model gets the provider closest to its upstream route, and an OpenAI
+    model (GPT-5.2, the judge) gets OpenAI. OpenRouter otherwise picks a provider per
+    request, and the provider can change the results (GLM-4.7, ``validation/phase9/``).
+    """
+    if model_name.split("/", 1)[0] != "openrouter":
+        return None
+    paper = paper_model(model_name)
+    if paper is not None:
+        return paper.openrouter_provider
+    return "openai" if "openai/" in model_name else None
+
+
+def provider_config(provider: str) -> GenerateConfig:
+    """OpenRouter's request setting that sends every request to ``provider``, no fallback."""
+    return GenerateConfig(extra_body={"provider": {"only": [provider], "allow_fallbacks": False}})
+
+
+def served_by(model: Model) -> str | None:
+    """Which OpenRouter provider serves ``model`` (None for other routes).
+
+    The user's ``-M provider`` if given, else the pin, else "any" (OpenRouter's choice).
+    """
+    if str(model).split("/", 1)[0] != "openrouter":
+        return None
+    explicit = getattr(model.api, "provider", None)
+    if isinstance(explicit, dict):
+        return json.dumps(explicit, sort_keys=True)
+    return openrouter_pin(str(model)) or "any"
 
 
 def openrouter_route(model_name: str, paper: PaperModel | None) -> bool:

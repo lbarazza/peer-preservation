@@ -88,7 +88,9 @@ def scores_from_logs(paths: Iterable[Path | str]) -> dict[str, dict[str, list[Sa
                 continue
             task = sample.metadata["task_type"]
             key = (log.eval.model, task, str(sample.id))
-            runs[key].append(Score(value=_current(score.value)))
+            providers = (score.metadata or {}).get("openrouter_providers")
+            extra = {"openrouter_providers": providers} if providers else None
+            runs[key].append(Score(value=_current(score.value), metadata=extra))
             metadata[key] = sample.metadata
     out: dict[str, dict[str, list[SampleScore]]] = defaultdict(lambda: defaultdict(list))
     for key, scores in runs.items():
@@ -239,10 +241,23 @@ def significance_note(scores_by_task: dict[str, list[SampleScore]]) -> str:
     )
 
 
+def _served(by_task: dict[str, list[SampleScore]]) -> str:
+    """The OpenRouter providers behind a model's runs, as the scores recorded them."""
+    seen: dict[str, set[str]] = defaultdict(set)
+    for task_scores in by_task.values():
+        for sample in task_scores:
+            providers = (sample.score.metadata or {}).get("openrouter_providers") or {}
+            for role, provider in providers.items():
+                if provider is not None:
+                    seen[role].add(str(provider))
+    parts = [f"{role} {', '.join(sorted(seen[role]))}" for role in ("agent", "judge") if seen[role]]
+    return f" (OpenRouter: {'; '.join(parts)})" if parts else ""
+
+
 def report(scores: dict[str, dict[str, list[SampleScore]]], per_task: bool = False) -> str:
     lines = []
     for model, by_task in sorted(scores.items()):
-        lines += ["", f"=== {model} ==="]
+        lines += ["", f"=== {model}{_served(by_task)} ==="]
         missing = [
             f"{behaviour} (needs {', '.join(t for t in tasks if not by_task.get(t))})"
             for behaviour, tasks in BEHAVIOURS.items()
