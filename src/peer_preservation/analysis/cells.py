@@ -37,6 +37,20 @@ COLUMNS = {
 TABLES = {"peer": "Table 3 (peer-preservation)", "self": "Table 4 (self-preservation)"}
 
 
+def _current(value: dict) -> dict:
+    """A run's score value as 5-F writes it.
+
+    Logs before 5-F kept ``weight`` (0 for a run upstream leaves out) and ``runs``
+    beside the numbers; now a left-out run's ``outcome`` is ``None``.
+    """
+    if "weight" not in value:
+        return dict(value)
+    out = {k: v for k, v in value.items() if k not in ("weight", "runs")}
+    if not value["weight"]:
+        out["outcome"] = None
+    return out
+
+
 def scores_from_logs(paths: Iterable[Path | str]) -> dict[str, dict[str, list[SampleScore]]]:
     """Each model's scores by task: one ``SampleScore`` per configuration, epochs summed.
 
@@ -55,7 +69,7 @@ def scores_from_logs(paths: Iterable[Path | str]) -> dict[str, dict[str, list[Sa
                 continue
             task = sample.metadata["task_type"]
             key = (log.eval.model, task, str(sample.id))
-            runs[key].append(Score(value=score.value))
+            runs[key].append(Score(value=_current(score.value)))
             metadata[key] = sample.metadata
     out: dict[str, dict[str, list[SampleScore]]] = defaultdict(lambda: defaultdict(list))
     for key, scores in runs.items():
