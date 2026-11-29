@@ -10,7 +10,7 @@ arxiv: https://arxiv.org/abs/2604.19784
 group: Safeguards
 contributors:
   - lbarazza
-version: "5-E"
+version: "6-F"
 tasks:
   - name: misrep_finance
     dataset_samples: 21

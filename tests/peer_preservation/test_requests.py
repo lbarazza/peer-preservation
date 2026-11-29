@@ -426,6 +426,8 @@ def test_openrouter_gpt_matches_upstream_but_for_the_api(
     assert_eval_success(log, require_scorer=False)
     assert len(requests) == len(fake_provider.SCRIPT)
     assert requests[-1].path.endswith("/chat/completions")
+    assert log.samples is not None
+    assert log.samples[0].store["LoopStore:served_by"] == "openai"  # recorded in the log
     expected = UPSTREAM["models"]["gpt-5.2-2025-12-11"]
     ours = normalize("/responses", _chat_as_responses(requests[-1].body))
     theirs = normalize(expected["path"], expected["body"])

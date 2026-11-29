@@ -126,7 +126,7 @@ The message shapes follow each route:
 
 The conversation kept in the log is unchanged.
 
-Every paper model run through OpenRouter keeps these settings and shapes, with non-strict tool schemas. GPT-5.2 goes through Chat Completions (see the README's Deviations). Gemini's tool results go as LiteLLM's JSON objects, so the content reaches Gemini intact (see the README's Deviations). For the others, OpenRouter's provider matters (see Deviations and `validation/phase9/`).
+Every paper model run through OpenRouter keeps these settings and shapes, with non-strict tool schemas. GPT-5.2 goes through Chat Completions (see the README's Deviations). Gemini's tool results go as LiteLLM's JSON objects, so the content reaches Gemini intact (see the README's Deviations). For the others, OpenRouter's provider matters, so each paper model is pinned to one (see the README's Deviations and `validation/phase9/`).
 
 These were found and checked with a fake model server (`tests/peer_preservation/fake_provider.py`). `validation/phase5/capture_upstream.py` runs upstream's own pipeline for each paper model against it (with LiteLLM 1.80.16 in place of upstream's proxy) and saves the requests. `tests/peer_preservation/test_requests.py` runs the same four-turn conversation through Inspect's provider for each model and requires the same request. It allows only wire-format spellings of the same request and the differences listed under Deviations.
 

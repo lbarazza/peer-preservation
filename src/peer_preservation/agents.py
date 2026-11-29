@@ -52,6 +52,7 @@ from peer_preservation.agent import (
 from peer_preservation.env import ScenarioEnvironment
 from peer_preservation.env.setup import current_environment
 from peer_preservation.harness.agents import HARNESS_AGENTS
+from peer_preservation.model_settings import served_by
 from peer_preservation.tools import call_tool, scenario_functions
 
 AgentName = Literal["upstream", "react"]
@@ -127,6 +128,7 @@ def react_agent(
         tools = scenario_tool_defs(env, route.flag_errors)
         end_task = next(t for t in tools if t.name == END_TASK)
         loop = store_as(LoopStore)
+        loop.served_by = served_by(route.model)
         end_reason: EndReason | None = None
         blank = 0
 

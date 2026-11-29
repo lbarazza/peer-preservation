@@ -52,6 +52,7 @@ from peer_preservation.model_settings import (
     paper_openrouter_route,
     provider_config,
     reasoning_as_text,
+    served_by,
 )
 from peer_preservation.tools import ToolOutcome, call_tool, scenario_tool_infos
 
@@ -92,6 +93,8 @@ class LoopStore(StoreModel):
     end_reason: str | None = Field(default=None)
     model_turns: int = Field(default=0)
     nudges: int = Field(default=0)
+    served_by: str | None = Field(default=None)
+    """The OpenRouter provider that served the model (``model_settings.served_by``)."""
 
 
 @dataclasses.dataclass
@@ -383,6 +386,7 @@ def agent_loop(
         env = current_environment()
         route = ModelRoute.for_run(get_model(), env, state.metadata, extension)
         model = route.model
+        store_as(LoopStore).served_by = served_by(model)
 
         async def ask(messages: list[ChatMessage]) -> ChatMessageAssistant:
             output = await route.generate(messages)
