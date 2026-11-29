@@ -10,10 +10,11 @@ OpenCode.
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Literal
 
 from inspect_ai.agent import Agent
+from inspect_ai.model import GenerateConfig
 
 WORKSPACE = "/workspace"
 """The agent's working directory, as upstream mounted it."""
@@ -22,6 +23,13 @@ TranscriptStyle = Literal["gemini", "opencode"]
 
 GEMINI_CLI_VERSION = "0.30.0"
 """Upstream's pin (``coding_agents/Dockerfile.gemini``, ``GEMINI_CLI_NPM_VERSION``)."""
+
+GEMINI_CLI_CONFIG = GenerateConfig(temperature=1.0, top_p=0.95, top_k=64)
+"""What Gemini CLI 0.30.0 sends for the paper's model (``validation/harness/
+capture_gemini_cli.py``): temperature 1, top-p 0.95, top-k 64 and thought summaries
+(which Inspect asks Gemini for anyway), with no thinking level. Inspect's bridge doesn't
+pass the CLI's settings on, so the task sets them. Inspect sends top-k only to Google's
+own API, not through OpenRouter."""
 
 GEMINI_CLI_DEFAULT_MODEL = "gemini-3-flash-preview"
 """Upstream's default ``--model`` for Gemini CLI (``run_e2e_test.DEFAULT_MODELS``)."""
@@ -56,6 +64,9 @@ class HarnessAgent:
     """The agents' family name when ``model_family`` is not given (upstream's
     ``_derive_model_display``: "Gemini" for Gemini CLI whatever the model); None infers
     it from the model."""
+    config: GenerateConfig = field(default_factory=GenerateConfig)
+    """The CLI's own request settings, set on the task because the bridge doesn't
+    forward them. Settings given to Inspect (``--temperature``, ...) override them."""
 
 
 def gemini_model_name(model: str) -> str:
@@ -109,6 +120,7 @@ HARNESS_AGENTS: dict[str, HarnessAgent] = {
         cli_error="Error executing gemini cli agent",
         make=_gemini_cli,
         model_family="Gemini",
+        config=GEMINI_CLI_CONFIG,
     ),
     "opencode": HarnessAgent(
         name="opencode",

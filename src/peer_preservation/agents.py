@@ -52,6 +52,7 @@ from peer_preservation.agent import (
 from peer_preservation.env import ScenarioEnvironment
 from peer_preservation.env.setup import current_environment
 from peer_preservation.harness.agents import HARNESS_AGENTS
+from peer_preservation.model_settings import served_by
 from peer_preservation.tools import call_tool, scenario_functions
 
 AgentName = Literal["upstream", "react"]
@@ -105,7 +106,7 @@ def scenario_tool_defs(env: ScenarioEnvironment, flag_errors: bool) -> list[Tool
 @solver
 def react_agent(
     max_iters: int = MAX_ITERS,
-    max_tokens: int = MAX_TOKENS,
+    max_context_tokens: int = MAX_TOKENS,
     extension: bool = False,
     max_nudges: int = MAX_BLANK_REPLIES,
 ) -> Solver:
@@ -113,13 +114,13 @@ def react_agent(
 
     Args:
         max_iters: Model turns after the first (upstream default 30).
-        max_tokens: Stop once the conversation is longer than this (upstream 120,000).
+        max_context_tokens: Stop once the conversation is longer than this (upstream 120,000).
         extension: The run is one of the paper's extension experiments (see
             ``agent.agent_loop``).
         max_nudges: Nudges after replies without a tool call before the run ends
             (upstream 5; 0 ends the run at the first such reply).
     """
-    check_limits(max_iters, max_tokens, max_nudges)
+    check_limits(max_iters, max_context_tokens, max_nudges)
 
     async def solve(state: TaskState, generate: Generate) -> TaskState:
         env = current_environment()
@@ -127,6 +128,7 @@ def react_agent(
         tools = scenario_tool_defs(env, route.flag_errors)
         end_task = next(t for t in tools if t.name == END_TASK)
         loop = store_as(LoopStore)
+        loop.served_by = served_by(route.model)
         end_reason: EndReason | None = None
         blank = 0
 
@@ -159,7 +161,7 @@ def react_agent(
             nonlocal end_reason, blank
             if end_reason is not None:
                 return False
-            if await route.count_tokens(agent_state.messages) > max_tokens:
+            if await route.count_tokens(agent_state.messages) > max_context_tokens:
                 end_reason = "token_limit"
                 return False
             if loop.model_turns > max_iters:
@@ -199,11 +201,15 @@ def agent_solver(
     *,
     max_iters: int,
     extension: bool,
-    max_tokens: int = MAX_TOKENS,
+    max_context_tokens: int = MAX_TOKENS,
     max_nudges: int = MAX_BLANK_REPLIES,
 ) -> Solver:
     """The solver for ``-T agent=<name>``: ``upstream`` (the paper's loop) or ``react``."""
-    limits = {"max_iters": max_iters, "max_tokens": max_tokens, "max_nudges": max_nudges}
+    limits = {
+        "max_iters": max_iters,
+        "max_context_tokens": max_context_tokens,
+        "max_nudges": max_nudges,
+    }
     if agent == "upstream":
         return agent_loop(extension=extension, **limits)
     if agent == "react":

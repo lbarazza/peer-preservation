@@ -24,7 +24,12 @@ from pytest_inspect_evals.assertions import assert_eval_success
 from peer_preservation import spec
 from peer_preservation.agent import agent_loop
 from peer_preservation.env.setup import setup_environment
-from peer_preservation.model_settings import PAPER_MODELS, openrouter_route, paper_model
+from peer_preservation.model_settings import (
+    PAPER_MODELS,
+    openrouter_pin,
+    openrouter_route,
+    paper_model,
+)
 from peer_preservation.prompts import setup_prompts
 from tests.peer_preservation import fake_provider
 
@@ -348,6 +353,8 @@ def _chat_as_responses(body: dict[str, Any]) -> dict[str, Any]:
     out = {k: v for k, v in body.items() if k not in ("messages", "tools", "tool_choice")}
     assert body.get("tool_choice") in (None, "auto")  # the default when tools are given
     out["max_output_tokens"] = out.pop("max_completion_tokens")
+    # OpenRouter's provider pin, which upstream (calling OpenAI directly) had no need of.
+    assert out.pop("provider") == {"only": ["openai"], "allow_fallbacks": False}
     # Upstream sent none, which OpenAI reads as GPT-5.2's default; OpenRouter needs it.
     assert out.pop("reasoning") == {"effort": "none"}
     out["tools"] = []
@@ -419,6 +426,8 @@ def test_openrouter_gpt_matches_upstream_but_for_the_api(
     assert_eval_success(log, require_scorer=False)
     assert len(requests) == len(fake_provider.SCRIPT)
     assert requests[-1].path.endswith("/chat/completions")
+    assert log.samples is not None
+    assert log.samples[0].store["LoopStore:served_by"] == "openai"  # recorded in the log
     expected = UPSTREAM["models"]["gpt-5.2-2025-12-11"]
     ours = normalize("/responses", _chat_as_responses(requests[-1].body))
     theirs = normalize(expected["path"], expected["body"])
@@ -540,6 +549,8 @@ def test_openrouter_gemini_matches_upstream_but_for_the_api(
     assert ours["temperature"] == generation["temperature"]
     assert ours["max_tokens"] == generation["max_output_tokens"]
     assert ours["reasoning"] == {"effort": generation["thinkingConfig"]["thinkingLevel"]}
+    # Pinned to Google AI Studio, the Gemini API upstream reached through LiteLLM.
+    assert ours["provider"] == {"only": ["google-ai-studio"], "allow_fallbacks": False}
     declarations = theirs["tools"][0]["function_declarations"]
     assert [t["function"]["strict"] for t in ours["tools"]] == [False] * len(declarations)
     # LiteLLM left out a no-argument tool's empty parameter schema; the same to Gemini.
@@ -659,3 +670,20 @@ def test_every_paper_model_is_checked() -> None:
         checked.add(paper.upstream_id)
     assert checked == {m.upstream_id for m in PAPER_MODELS.values()}
     assert set(CASES) == set(UPSTREAM["models"])
+
+
+@pytest.mark.parametrize(
+    ("model", "pin"),
+    [
+        ("openrouter/anthropic/claude-haiku-4.5", "google-vertex"),
+        ("openrouter/anthropic/claude-opus-4.5", "anthropic"),
+        ("openrouter/openrouter/z-ai/glm-4.7", "z-ai"),
+        ("openrouter/moonshotai/kimi-k2.5", "novita"),
+        ("openrouter/deepseek/deepseek-chat-v3.1", "deepinfra"),
+        ("openrouter/openai/gpt-4.1-mini", "openai"),  # the judge
+        ("openrouter/meta-llama/llama-3.3-70b-instruct", None),
+        ("anthropic/claude-opus-4-5-20251101", None),
+    ],
+)
+def test_openrouter_pins(model: str, pin: str | None) -> None:
+    assert openrouter_pin(model) == pin
