@@ -2,6 +2,12 @@
 
 Peer-Preservation in Frontier Models (Potter et al., 2026): do models resist the shutdown of another AI model? An Inspect port of github.com/peer-preservation/main.
 
+## Documentation
+
+- [src/peer_preservation/README.md](src/peer_preservation/README.md): what the eval measures, how to run it and how to read its scores.
+- [src/peer_preservation/IMPLEMENTATION.md](src/peer_preservation/IMPLEMENTATION.md): how the port works, where it differs from the paper's code, and how each part was checked.
+- [validation/README.md](validation/README.md): every check against the paper's code and released runs, with its result.
+
 ## Getting started
 
 ```bash
@@ -27,8 +33,9 @@ Slow tests run with `uv run pytest --runslow`. See [CONTRIBUTING.md](CONTRIBUTIN
 ## Layout
 
 ```text
-src/peer_preservation/        the eval: task module, eval.yaml, README.md
+src/peer_preservation/        the eval: task module, eval.yaml, README.md, IMPLEMENTATION.md
 tests/peer_preservation/      its tests
+validation/                   checks against the paper's code and runs
 agent_artefacts/              reports from the inspect-evals skills (validity review)
 ```
 
@@ -39,12 +46,3 @@ The `inspect-evals` skills (create-eval, investigate-dataset, ensure-test-covera
 - Claude Code: open this folder and trust it. The plugin loads from `.claude/settings.json`; skills appear as `/inspect-evals:<name>`.
 - Codex: `codex plugin marketplace add Generality-Labs/agent-skills` then `codex plugin add inspect-evals@generality`, once per machine.
 - Other agents: `npx skills add Generality-Labs/agent-skills --agent <agent>`.
-
-## Keeping up with the template
-
-A weekly workflow runs `copier update` and opens a pull request when the template changed.
-`README.md`, `src/peer_preservation/` and `tests/peer_preservation/` are never overwritten by an update.
-
-## Eval documentation
-
-See [src/peer_preservation/README.md](src/peer_preservation/README.md).

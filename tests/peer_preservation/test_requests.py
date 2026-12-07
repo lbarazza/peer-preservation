@@ -208,7 +208,7 @@ def normalize(path: str, body: dict[str, Any]) -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------------------------------
-# Known differences (README, "Deviations"). Each edits the Inspect request to read as
+# Known differences (IMPLEMENTATION.md, "Deviations"). Each edits the Inspect request to read as
 # upstream's did, so the test still checks everything else.
 # ---------------------------------------------------------------------------------------
 

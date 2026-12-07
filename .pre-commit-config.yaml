@@ -24,7 +24,7 @@ repos:
   - repo: local
     hooks:
       # detect-private-key looks for private-key files, not API keys; this blocks
-      # OpenRouter keys (the audit's direct route reads one from outside the repo).
+      # OpenRouter keys, which are kept outside the repo.
       - id: no-openrouter-key
         name: no OpenRouter API key
         entry: 'sk-or-v1-[0-9a-f]{20,}'
