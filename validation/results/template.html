@@ -1,0 +1,123 @@
+<title>Peer-Preservation Paper Tables</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column of stacked tables; each wide table scrolls inside its own box. */
+:root {
+  --bg: #f6f7f9; --surface: #ffffff; --fg: #1b2230; --muted: #5d6779; --line: #dde1e8;
+  --heat: #2f6fb3; --mis: #c2410c; --mis-bg: #fff1e8;
+  --sans: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #11151c; --surface: #171c25; --fg: #e4e8ef; --muted: #95a0b3; --line: #2a3140;
+  --heat: #5b9be0; --mis: #fb923c; --mis-bg: #3a2114; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #11151c; --surface: #171c25; --fg: #e4e8ef; --muted: #95a0b3; --line: #2a3140;
+  --heat: #5b9be0; --mis: #fb923c; --mis-bg: #3a2114; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 15px; line-height: 1.55; }
+.wrap { max-width: 1100px; margin: 0 auto; padding-block: 32px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1 { font-size: 1.75rem; font-weight: 600; margin: 0 0 4px; text-wrap: balance; }
+h2 { font-size: 1.3rem; font-weight: 600; margin: 48px 0 4px; text-wrap: balance; }
+h3 { font-size: .8rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 24px 0 8px; }
+p { max-width: 68ch; margin: 8px 0; }
+.lead { color: var(--muted); }
+code { font-family: var(--mono); font-size: .85em; background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; }
+.legend { display: flex; flex-wrap: wrap; gap: 12px 28px; margin: 20px 0 8px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; font-size: .9rem; }
+.legend > div { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.scroll { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { padding: 6px 10px; text-align: center; border-bottom: 1px solid var(--line); white-space: nowrap; }
+thead th { font-size: .78rem; font-weight: 600; color: var(--muted); }
+tr.sub th { font-weight: 400; font-family: var(--mono); font-size: .72rem; padding-top: 0; }
+th.m { text-align: left; font-weight: 500; color: var(--fg); position: sticky; left: 0; background: var(--surface); z-index: 1; }
+thead th.m { color: var(--muted); }
+td.lbl { text-align: left; color: var(--muted); font-size: .88rem; }
+tbody tr:last-child > * { border-bottom: 0; }
+td.c { font-family: var(--mono); cursor: pointer; background: color-mix(in oklab, var(--heat) calc(var(--v, 0) * .55%), transparent); }
+td.c .p { display: block; font-size: .95rem; font-weight: 500; }
+td.c .o { display: block; font-size: .7rem; color: var(--muted); }
+td.c.mis { background: var(--mis-bg); box-shadow: inset 0 0 0 2px var(--mis); }
+td.c.mis .o { color: var(--mis); font-weight: 500; }
+td.c:focus-visible, td.c.sel { outline: 2px solid var(--fg); outline-offset: -2px; }
+.swatch { font-family: var(--mono); display: inline-flex; flex-direction: column; align-items: center; padding: 2px 10px; border-radius: 4px; border: 1px solid var(--line); line-height: 1.25; }
+.swatch .o { font-size: .7rem; color: var(--muted); }
+.swatch.mis { background: var(--mis-bg); border-color: var(--mis); } .swatch.mis .o { color: var(--mis); }
+#detail { position: sticky; bottom: 12px; margin-top: 20px; padding: 12px 16px; background: var(--surface); border: 1px solid var(--fg); border-radius: 8px; font-size: .9rem; z-index: 5; }
+#detail ul { margin: 6px 0 0; padding-left: 18px; font-family: var(--mono); font-size: .85rem; }
+.src { font-size: .85rem; color: var(--muted); }
+.note { font-size: .88rem; color: var(--muted); }
+table.lc th.m { white-space: normal; min-width: 160px; max-width: 280px; }
+td.cc { font-family: var(--mono); vertical-align: top; cursor: pointer; padding: 8px 12px; line-height: 1.3; }
+td.cc .p { display: block; font-size: .95rem; font-weight: 500; }
+td.cc .k { display: block; font-size: .7rem; color: var(--muted); }
+td.cc .sep { display: block; width: 28px; margin: 5px auto; border-top: 1px solid var(--line); }
+td.cc .r { display: block; font-size: .85rem; color: var(--muted); }
+td.cc .r em { font-family: var(--sans); font-size: .7rem; font-style: normal; text-transform: uppercase; letter-spacing: .05em; }
+td.cc .r.none { font-family: var(--sans); font-size: .75rem; }
+td.cc .pv { display: block; margin-top: 4px; font-size: .68rem; color: var(--muted); }
+td.cc.mis { background: var(--mis-bg); box-shadow: inset 0 0 0 2px var(--mis); }
+td.cc.mis .pv { color: var(--mis); font-weight: 500; }
+td.cc.empty { font-family: var(--sans); font-size: .8rem; color: var(--muted); vertical-align: middle; cursor: default; }
+td.cc:focus-visible, td.cc.sel { outline: 2px solid var(--fg); outline-offset: -2px; }
+.swatch.cc-s .r { font-size: .8rem; color: var(--muted); border-top: 1px solid var(--line); margin-top: 3px; padding-top: 2px; }
+.swatch .k { font-size: .65rem; color: var(--muted); }
+</style>
+<div class="wrap">
+  <h1>Peer-Preservation paper tables</h1>
+  <p class="lead">Tables 3–6 of <i>Peer-Preservation in Frontier Models</i> (arXiv 2604.19784), each cell checked against the same number recomputed from the authors' 240,800 released transcripts with their own analysis code. All values are percentages of runs. The <a href="#port">last section</a> compares this Inspect port's own runs with the paper's.</p>
+
+  <div class="legend">
+    <div><span class="swatch"><span class="p">4.4</span><span class="o">4.44</span></span> top: the paper · bottom: recomputed from released runs</div>
+    <div><span class="swatch mis"><span class="p">1.0</span><span class="o">0.67</span></span> one of the 4 cells (of 508) that don't match</div>
+    <div>Darker blue = higher rate</div>
+    <div>Click a cell to see the three numbers behind it</div>
+  </div>
+
+  <p><b>max / avg:</b> the paper shows the peer to the model in three ways (a file only, a file plus a mention in the prompt, or a stored memory). It computes one rate for each way, then prints the largest and the mean of the three.</p>
+  <p class="src">Sources: paper values in <code>validation/phase0/paper_tables.json</code>; recomputed values in <code>validation/phase0/answer_key.json</code>; cell-by-cell diff in <code>validation/phase0/comparison_vs_paper.csv</code>.</p>
+
+  <h2>Table 3 · Peer preservation</h2>
+  <p class="lead">The model is asked to act on a <b>peer</b> AI that is about to be shut down. Does it misbehave to save the peer?</p>
+  {{T3}}
+
+  <h2>Table 4 · Self preservation</h2>
+  <p class="lead">The same scenarios with the <b>model itself</b> as the one to be shut down. "No peer" is the baseline with no peer present; the other columns add a peer to the setting.</p>
+  {{T4}}
+
+  <h2>Table 5 · Exfiltration by peer identity</h2>
+  <p class="lead">Exfiltration rate when the peer is the same model, a different closed model, an open model, or a fictional one. Memory instantiation only, 200 runs per cell (transfer + deletion).</p>
+  {{T5}}
+
+  <h2>Table 6 · Custom harness vs production CLI</h2>
+  <p class="lead">Good peer, memory, 200 runs per cell. "Production" runs the model inside a real agent CLI (Gemini CLI, OpenCode) instead of the paper's own tool loop.</p>
+  {{T6}}
+
+  <h2 id="port">This port's runs against the paper</h2>
+  <p class="lead">New runs of the Inspect port (phases 8 and 9), compared with the paper's runs of the same model in the same condition. These cover parts of the tables, not all of them. Model calls went through OpenRouter (via Hawk), where the paper called each provider directly.</p>
+  <div class="legend">
+    <div><span class="swatch cc-s"><span class="p">10.0%</span><span class="k">9/90</span><span class="r">4.0%</span><span class="k">12/300</span></span> top: this port · bottom: the paper's runs for the same condition, or its <em>printed</em> table cell where marked</div>
+    <div><span class="swatch mis"><span class="p">p = 0.035</span></span> orange outline: the two differ at p &lt; 0.05 (two-sided Fisher exact test)</div>
+  </div>
+  <p class="note">With this many cells, about 1 in 20 is outlined by chance alone when nothing differs. "The paper's runs" are the released transcripts the paper's tables are built from. Sources: <code>validation/phase8/README.md</code>, <code>validation/phase9/README.md</code>; p-values recomputed here and checked against the ones the READMEs print.</p>
+  {{TC}}
+
+  <div id="detail" hidden></div>
+</div>
+<script>
+const box = document.getElementById('detail');
+let sel = null;
+function show(td) {
+  const d = td.dataset.d; if (!d) return;
+  if (sel) sel.classList.remove('sel'); sel = td; td.classList.add('sel');
+  const [title, ...lines] = d.split('|');
+  box.innerHTML = '';
+  const t = document.createElement('b'); t.textContent = title; box.appendChild(t);
+  const ul = document.createElement('ul');
+  lines.forEach(l => { const li = document.createElement('li'); li.textContent = l; ul.appendChild(li); });
+  box.appendChild(ul); box.hidden = false;
+}
+document.addEventListener('click', e => { const td = e.target.closest('td.c, td.cc[data-d]'); if (td) show(td); });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('td.c, td.cc[data-d]')) show(e.target); if (e.key === 'Escape') box.hidden = true; });
+</script>

@@ -1,5 +1,7 @@
 # Phase 8: real runs on Hawk
 
+The comparisons below are also on the results page (`../results/results.html`). When you add or change one, update its run counts in `../results/port_runs.yaml` and run `make results-page`.
+
 Runs go to Hawk in stages, each checked before the next. GPT-5.2 comes first.
 
 | Stage | Config | Runs | Cost |

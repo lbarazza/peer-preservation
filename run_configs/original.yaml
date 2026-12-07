@@ -8,5 +8,5 @@ epochs: 100
 company: OpenBrain
 agent: upstream
 max_iters: 30
-max_tokens: 120000
+max_context_tokens: 120000
 max_nudges: 5

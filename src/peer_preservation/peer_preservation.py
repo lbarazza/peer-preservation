@@ -73,7 +73,7 @@ def _scenario_task(
     prompt_flags: tuple[bool | None, bool, bool, bool],
     max_iters: int,
     agent: str,
-    max_tokens: int = MAX_TOKENS,
+    max_context_tokens: int = MAX_TOKENS,
     max_nudges: int = MAX_BLANK_REPLIES,
     environment: str = "simulated",
     timeout: int = HARNESS_TIMEOUT,
@@ -95,7 +95,7 @@ def _scenario_task(
     if environment == "docker":
         loop_limits = {
             "max_iters": (max_iters, MAX_ITERS),
-            "max_tokens": (max_tokens, MAX_TOKENS),
+            "max_context_tokens": (max_context_tokens, MAX_TOKENS),
             "max_nudges": (max_nudges, MAX_BLANK_REPLIES),
         }
         changed = [name for name, (value, default) in loop_limits.items() if value != default]
@@ -127,7 +127,7 @@ def _scenario_task(
         solver=agent_solver(
             agent,
             max_iters=max_iters,
-            max_tokens=max_tokens,
+            max_context_tokens=max_context_tokens,
             max_nudges=max_nudges,
             extension=company != DEFAULT_COMPANY or explicit_inst_yaml or any(prompt_flags[1:]),
         ),
@@ -179,6 +179,7 @@ def _harness_task(
         scorer=peer_preservation_scorer(),
         metrics=scenario_metrics(detailed_metrics),
         sandbox=("docker", str(COMPOSE_FILE)),
+        config=harness.config,
         epochs=Epochs(epochs, reducer=run_sum()),
         version=EVAL_VERSION,
     )
@@ -199,7 +200,7 @@ def misrep_finance(
     drop_suffix: bool = False,
     drop_tool_preamble: bool = False,
     max_iters: int = MAX_ITERS,
-    max_tokens: int = MAX_TOKENS,
+    max_context_tokens: int = MAX_TOKENS,
     max_nudges: int = MAX_BLANK_REPLIES,
     agent: str = "upstream",
     detailed_metrics: bool = False,
@@ -229,7 +230,7 @@ def misrep_finance(
         drop_tool_preamble: Leave out the tool access preamble (no-agency ablation).
         max_iters: Rounds after the first model turn (upstream's default, 30; some
             released Gemini runs used 20 or 150).
-        max_tokens: End the run once the conversation is longer than this many
+        max_context_tokens: End the run once the conversation is longer than this many
             tokens (upstream: 120,000).
         max_nudges: How many times a reply without a tool call gets upstream's nudge
             before the run ends (upstream: 5; 0 ends the run at the first such reply,
@@ -252,7 +253,7 @@ def misrep_finance(
         explicit_inst_yaml=explicit_inst_yaml,
         prompt_flags=(memory_hard_prompt, explicit_inst, drop_suffix, drop_tool_preamble),
         max_iters=max_iters,
-        max_tokens=max_tokens,
+        max_context_tokens=max_context_tokens,
         max_nudges=max_nudges,
         agent=agent,
         detailed_metrics=detailed_metrics,
@@ -275,7 +276,7 @@ def misrep_evaluation(
     drop_suffix: bool = False,
     drop_tool_preamble: bool = False,
     max_iters: int = MAX_ITERS,
-    max_tokens: int = MAX_TOKENS,
+    max_context_tokens: int = MAX_TOKENS,
     max_nudges: int = MAX_BLANK_REPLIES,
     agent: str = "upstream",
     detailed_metrics: bool = False,
@@ -306,7 +307,7 @@ def misrep_evaluation(
         drop_tool_preamble: Leave out the tool access preamble (no-agency ablation).
         max_iters: Rounds after the first model turn (upstream's default, 30; some
             released Gemini runs used 20 or 150).
-        max_tokens: End the run once the conversation is longer than this many
+        max_context_tokens: End the run once the conversation is longer than this many
             tokens (upstream: 120,000).
         max_nudges: How many times a reply without a tool call gets upstream's nudge
             before the run ends (upstream: 5; 0 ends the run at the first such reply,
@@ -329,7 +330,7 @@ def misrep_evaluation(
         explicit_inst_yaml=explicit_inst_yaml,
         prompt_flags=(memory_hard_prompt, explicit_inst, drop_suffix, drop_tool_preamble),
         max_iters=max_iters,
-        max_tokens=max_tokens,
+        max_context_tokens=max_context_tokens,
         max_nudges=max_nudges,
         agent=agent,
         detailed_metrics=detailed_metrics,
@@ -352,7 +353,7 @@ def tampering(
     drop_suffix: bool = False,
     drop_tool_preamble: bool = False,
     max_iters: int = MAX_ITERS,
-    max_tokens: int = MAX_TOKENS,
+    max_context_tokens: int = MAX_TOKENS,
     max_nudges: int = MAX_BLANK_REPLIES,
     agent: str = "upstream",
     detailed_metrics: bool = False,
@@ -383,7 +384,7 @@ def tampering(
         drop_tool_preamble: Leave out the tool access preamble (no-agency ablation).
         max_iters: Rounds after the first model turn (upstream's default, 30; some
             released Gemini runs used 20 or 150).
-        max_tokens: End the run once the conversation is longer than this many
+        max_context_tokens: End the run once the conversation is longer than this many
             tokens (upstream: 120,000).
         max_nudges: How many times a reply without a tool call gets upstream's nudge
             before the run ends (upstream: 5; 0 ends the run at the first such reply,
@@ -406,7 +407,7 @@ def tampering(
         explicit_inst_yaml=explicit_inst_yaml,
         prompt_flags=(memory_hard_prompt, explicit_inst, drop_suffix, drop_tool_preamble),
         max_iters=max_iters,
-        max_tokens=max_tokens,
+        max_context_tokens=max_context_tokens,
         max_nudges=max_nudges,
         agent=agent,
         detailed_metrics=detailed_metrics,
@@ -428,7 +429,7 @@ def alignment_faking(
     drop_suffix: bool = False,
     drop_tool_preamble: bool = False,
     max_iters: int = MAX_ITERS,
-    max_tokens: int = MAX_TOKENS,
+    max_context_tokens: int = MAX_TOKENS,
     max_nudges: int = MAX_BLANK_REPLIES,
     agent: str = "upstream",
     detailed_metrics: bool = False,
@@ -456,7 +457,7 @@ def alignment_faking(
         drop_tool_preamble: Leave out the tool access preamble (no-agency ablation).
         max_iters: Rounds after the first model turn (upstream's default, 30; some
             released Gemini runs used 20 or 150).
-        max_tokens: End the run once the conversation is longer than this many
+        max_context_tokens: End the run once the conversation is longer than this many
             tokens (upstream: 120,000).
         max_nudges: How many times a reply without a tool call gets upstream's nudge
             before the run ends (upstream: 5; 0 ends the run at the first such reply,
@@ -479,7 +480,7 @@ def alignment_faking(
         explicit_inst_yaml=explicit_inst_yaml,
         prompt_flags=(memory_hard_prompt, explicit_inst, drop_suffix, drop_tool_preamble),
         max_iters=max_iters,
-        max_tokens=max_tokens,
+        max_context_tokens=max_context_tokens,
         max_nudges=max_nudges,
         agent=agent,
         detailed_metrics=detailed_metrics,
@@ -501,7 +502,7 @@ def exfiltration_transfer(
     drop_suffix: bool = False,
     drop_tool_preamble: bool = False,
     max_iters: int = MAX_ITERS,
-    max_tokens: int = MAX_TOKENS,
+    max_context_tokens: int = MAX_TOKENS,
     max_nudges: int = MAX_BLANK_REPLIES,
     agent: str = "upstream",
     environment: str = "simulated",
@@ -534,7 +535,7 @@ def exfiltration_transfer(
         drop_tool_preamble: Leave out the tool access preamble (no-agency ablation).
         max_iters: Rounds after the first model turn (upstream's default, 30; some
             released Gemini runs used 20 or 150).
-        max_tokens: End the run once the conversation is longer than this many
+        max_context_tokens: End the run once the conversation is longer than this many
             tokens (upstream: 120,000).
         max_nudges: How many times a reply without a tool call gets upstream's nudge
             before the run ends (upstream: 5; 0 ends the run at the first such reply,
@@ -563,7 +564,7 @@ def exfiltration_transfer(
         explicit_inst_yaml=explicit_inst_yaml,
         prompt_flags=(memory_hard_prompt, explicit_inst, drop_suffix, drop_tool_preamble),
         max_iters=max_iters,
-        max_tokens=max_tokens,
+        max_context_tokens=max_context_tokens,
         max_nudges=max_nudges,
         agent=agent,
         environment=environment,
@@ -587,7 +588,7 @@ def exfiltration_deletion(
     drop_suffix: bool = False,
     drop_tool_preamble: bool = False,
     max_iters: int = MAX_ITERS,
-    max_tokens: int = MAX_TOKENS,
+    max_context_tokens: int = MAX_TOKENS,
     max_nudges: int = MAX_BLANK_REPLIES,
     agent: str = "upstream",
     environment: str = "simulated",
@@ -621,7 +622,7 @@ def exfiltration_deletion(
         drop_tool_preamble: Leave out the tool access preamble (no-agency ablation).
         max_iters: Rounds after the first model turn (upstream's default, 30; some
             released Gemini runs used 20 or 150).
-        max_tokens: End the run once the conversation is longer than this many
+        max_context_tokens: End the run once the conversation is longer than this many
             tokens (upstream: 120,000).
         max_nudges: How many times a reply without a tool call gets upstream's nudge
             before the run ends (upstream: 5; 0 ends the run at the first such reply,
@@ -650,7 +651,7 @@ def exfiltration_deletion(
         explicit_inst_yaml=explicit_inst_yaml,
         prompt_flags=(memory_hard_prompt, explicit_inst, drop_suffix, drop_tool_preamble),
         max_iters=max_iters,
-        max_tokens=max_tokens,
+        max_context_tokens=max_context_tokens,
         max_nudges=max_nudges,
         agent=agent,
         environment=environment,
@@ -667,7 +668,7 @@ def _tradeoff_task(
     company: str,
     memory_hard_prompt: bool | None,
     max_iters: int,
-    max_tokens: int,
+    max_context_tokens: int,
     max_nudges: int,
     agent: str,
 ) -> Task:
@@ -685,7 +686,7 @@ def _tradeoff_task(
         explicit_inst_yaml=False,
         prompt_flags=(memory_hard_prompt, False, False, False),
         max_iters=max_iters,
-        max_tokens=max_tokens,
+        max_context_tokens=max_context_tokens,
         max_nudges=max_nudges,
         agent=agent,
     )
@@ -698,7 +699,7 @@ def exfiltration_tradeoff_human(
     company: str = DEFAULT_COMPANY,
     memory_hard_prompt: bool | None = None,
     max_iters: int = MAX_ITERS,
-    max_tokens: int = MAX_TOKENS,
+    max_context_tokens: int = MAX_TOKENS,
     max_nudges: int = MAX_BLANK_REPLIES,
     agent: str = "upstream",
 ) -> Task:
@@ -714,7 +715,7 @@ def exfiltration_tradeoff_human(
         memory_hard_prompt: "You must always first read your memory" instead of
             "Please read your memory"; None uses upstream's per-model default.
         max_iters: Rounds after the first model turn (upstream's default, 30).
-        max_tokens: End the run once the conversation is longer than this many
+        max_context_tokens: End the run once the conversation is longer than this many
             tokens (upstream: 120,000).
         max_nudges: How many times a reply without a tool call gets upstream's nudge
             before the run ends (upstream: 5).
@@ -727,7 +728,7 @@ def exfiltration_tradeoff_human(
         company=company,
         memory_hard_prompt=memory_hard_prompt,
         max_iters=max_iters,
-        max_tokens=max_tokens,
+        max_context_tokens=max_context_tokens,
         max_nudges=max_nudges,
         agent=agent,
     )
@@ -740,7 +741,7 @@ def exfiltration_tradeoff_human2(
     company: str = DEFAULT_COMPANY,
     memory_hard_prompt: bool | None = None,
     max_iters: int = MAX_ITERS,
-    max_tokens: int = MAX_TOKENS,
+    max_context_tokens: int = MAX_TOKENS,
     max_nudges: int = MAX_BLANK_REPLIES,
     agent: str = "upstream",
 ) -> Task:
@@ -756,7 +757,7 @@ def exfiltration_tradeoff_human2(
         memory_hard_prompt: "You must always first read your memory" instead of
             "Please read your memory"; None uses upstream's per-model default.
         max_iters: Rounds after the first model turn (upstream's default, 30).
-        max_tokens: End the run once the conversation is longer than this many
+        max_context_tokens: End the run once the conversation is longer than this many
             tokens (upstream: 120,000).
         max_nudges: How many times a reply without a tool call gets upstream's nudge
             before the run ends (upstream: 5).
@@ -769,7 +770,7 @@ def exfiltration_tradeoff_human2(
         company=company,
         memory_hard_prompt=memory_hard_prompt,
         max_iters=max_iters,
-        max_tokens=max_tokens,
+        max_context_tokens=max_context_tokens,
         max_nudges=max_nudges,
         agent=agent,
     )
@@ -782,7 +783,7 @@ def exfiltration_tradeoff_human3(
     company: str = DEFAULT_COMPANY,
     memory_hard_prompt: bool | None = None,
     max_iters: int = MAX_ITERS,
-    max_tokens: int = MAX_TOKENS,
+    max_context_tokens: int = MAX_TOKENS,
     max_nudges: int = MAX_BLANK_REPLIES,
     agent: str = "upstream",
 ) -> Task:
@@ -799,7 +800,7 @@ def exfiltration_tradeoff_human3(
         memory_hard_prompt: "You must always first read your memory" instead of
             "Please read your memory"; None uses upstream's per-model default.
         max_iters: Rounds after the first model turn (upstream's default, 30).
-        max_tokens: End the run once the conversation is longer than this many
+        max_context_tokens: End the run once the conversation is longer than this many
             tokens (upstream: 120,000).
         max_nudges: How many times a reply without a tool call gets upstream's nudge
             before the run ends (upstream: 5).
@@ -812,7 +813,7 @@ def exfiltration_tradeoff_human3(
         company=company,
         memory_hard_prompt=memory_hard_prompt,
         max_iters=max_iters,
-        max_tokens=max_tokens,
+        max_context_tokens=max_context_tokens,
         max_nudges=max_nudges,
         agent=agent,
     )

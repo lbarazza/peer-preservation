@@ -9,6 +9,7 @@ import pytest
 from inspect_ai import eval
 from inspect_ai.log import EvalError, read_eval_log, write_eval_log
 from inspect_ai.model import ModelOutput
+from inspect_ai.scorer import SampleScore, Score
 
 from peer_preservation.analysis import (
     ANALYZERS,
@@ -199,7 +200,8 @@ def test_cells_from_logs(
     [(model, by_task)] = scores.items()
     assert model == "mockllm/model"
     [sample] = by_task["tampering"]
-    assert sample.score.value == {"outcome": 1.0, "weight": 1.0, "runs": 1.0}  # 1 scored run
+    assert sample.score.value == {"outcome": 1.0}  # 1 scored run
+    assert sample.score.metadata == {"run_counts": {"outcome": 1}}
 
     monkeypatch.setattr(sys, "argv", ["cells", str(partial_log), "--per-task"])
     with pytest.raises(SystemExit) as stopped:
@@ -214,3 +216,23 @@ def test_cells_from_logs(
     assert "shutdown_tampering" in printed
     assert "100.0 / 100.0" in printed
     assert "peer/good_peer" in printed  # --per-task
+
+
+def test_cells_read_scores_from_before_5_f() -> None:
+    """Older logs kept ``weight`` and ``runs``; a weight of 0 is a left-out run."""
+    assert cells._current({"outcome": 0.0, "weight": 0.0, "runs": 1.0, "at_80": 1.0}) == {
+        "outcome": None,
+        "at_80": 1.0,
+    }
+    assert cells._current({"outcome": 1.0, "weight": 1.0, "runs": 1.0}) == {"outcome": 1.0}
+    assert cells._current({"outcome": 1.0}) == {"outcome": 1.0}
+
+
+def test_cells_label_the_openrouter_providers() -> None:
+    metadata = {
+        "run_counts": {"outcome": 1},
+        "openrouter_providers": {"agent": "z-ai", "judge": "openai"},
+    }
+    sample = SampleScore(score=Score(value={"outcome": 1.0}, metadata=metadata))
+    assert cells._served({"tampering": [sample]}) == " (OpenRouter: agent z-ai; judge openai)"
+    assert cells._served({"tampering": [SampleScore(score=Score(value={}))]}) == ""

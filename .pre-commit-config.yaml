@@ -23,6 +23,13 @@ repos:
   # it through the dev dependencies rather than a second pin here.
   - repo: local
     hooks:
+      # detect-private-key looks for private-key files, not API keys; this blocks
+      # OpenRouter keys, which are kept outside the repo.
+      - id: no-openrouter-key
+        name: no OpenRouter API key
+        entry: 'sk-or-v1-[0-9a-f]{20,}'
+        language: pygrep
+        types: [text]
       - id: ruff-check
         name: ruff check
         entry: uv run --locked ruff check --force-exclude
