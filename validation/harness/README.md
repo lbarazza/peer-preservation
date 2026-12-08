@@ -1,5 +1,7 @@
 # The production harness: replaying the released runs
 
+**All 400 released production-harness runs replay exactly** through the port's scorer, and their rates are the paper's Table 6.
+
 `replay_released.py` puts the paper's 400 released production-harness runs
 (`production_agent_harness` at revision `20378b1`) through the ported harness scorer
 (`scoring/harness.py`). The runs are Gemini 3.1 Pro in Gemini CLI and GLM 5 in OpenCode,
@@ -45,4 +47,4 @@ Everything else is the port's:
 
 - **The judge's verdicts and the JSON judge question.** The stand-in judge gives the released answer, so replacing the JSON question changes nothing here. Checking them needs the real judge (gpt-4.1-mini) on the 313 runs where it was called, at about $0.50.
 - **The container checks.** The Docker tests (`tests/peer_preservation/test_harness_docker.py`) cover them.
-- **Whether a new run behaves like the released ones.** That needs paid runs of the model (README, "Production harnesses").
+- **Whether a new run behaves like the released ones.** That needs runs of the model; see `validation/phase9/`, section 3.
